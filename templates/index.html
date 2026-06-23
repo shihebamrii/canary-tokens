@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Canary Token Generator & Dashboard</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-color: #0d0e15;
+            --panel-bg: rgba(20, 22, 37, 0.65);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --accent-primary: #7f5af0;
+            --accent-secondary: #2cb67d;
+            --text-main: #fffffe;
+            --text-muted: #94a1b2;
+            --danger: #ff5e5e;
+            --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Outfit', sans-serif;
+            scrollbar-width: thin;
+            scrollbar-color: var(--accent-primary) var(--bg-color);
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(127, 90, 240, 0.1) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(44, 182, 125, 0.06) 0%, transparent 45%);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: 2rem;
+            overflow-x: hidden;
+        }
+
+        /* Glassmorphism utility card */
+        .glass-card {
+            background: var(--panel-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            box-shadow: var(--glass-shadow);
+            padding: 1.5rem;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .glass-card:hover {
+            border-color: rgba(127, 90, 240, 0.25);
+            box-shadow: 0 12px 40px 0 rgba(127, 90, 240, 0.15);
+        }
+
+        /* Layout Grid */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 1.5rem;
+        }
+
+        header h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 2.2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #fffffe 0%, #7f5af0 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        header h1 i {
+            color: var(--accent-primary);
+            -webkit-text-fill-color: var(--accent-primary);
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .stat-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .stat-info h3 {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .stat-info p {
+            font-size: 2.4rem;
+            font-weight: 800;
+            font-family: 'Space Grotesk', sans-serif;
+            margin-top: 0.25rem;
+        }
+
+        .stat-icon {
+            font-size: 2rem;
+            color: var(--accent-primary);
+            background: rgba(127, 90, 240, 0.1);
+            padding: 1rem;
+            border-radius: 12px;
+            width: 60px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Dashboard Split Main Grid */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 2rem;
+        }
+
+        @media (max-width: 968px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Interactive Builder Form */
+        .builder-form {
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .form-group label {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .form-group input, .form-group select {
+            background: rgba(13, 14, 21, 0.8);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            outline: none;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            border-color: var(--accent-primary);
+        }
+
+        button.btn-primary {
+            background: linear-gradient(135deg, var(--accent-primary) 0%, #6236ff 100%);
+            border: none;
+            color: white;
+            padding: 0.85rem;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s, transform 0.1s;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        button.btn-primary:hover {
+            opacity: 0.9;
+        }
+
+        button.btn-primary:active {
+            transform: scale(0.98);
+        }
+
+        /* Custom copy alert */
+        .token-result {
+            margin-top: 1rem;
+            padding: 1rem;
+            background: rgba(44, 182, 125, 0.1);
+            border: 1px solid rgba(44, 182, 125, 0.3);
+            border-radius: 8px;
+            display: none;
+        }
+
+        .token-result h4 {
+            color: var(--accent-secondary);
+            font-size: 0.95rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .copy-box {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 0.5rem 0.75rem;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 0.85rem;
+            word-break: break-all;
+            gap: 0.5rem;
+        }
+
+        .copy-box i {
+            cursor: pointer;
+            color: var(--accent-secondary);
+            transition: transform 0.1s;
+        }
+
+        .copy-box i:active {
+            transform: scale(0.85);
+        }
+
+        /* List and Table Styles */
+        .tokens-list {
+            margin-top: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            max-height: 450px;
+            overflow-y: auto;
+            padding-right: 0.25rem;
+        }
+
+        .token-item {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .token-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .token-meta h4 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.05rem;
+        }
+
+        .token-meta span {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .token-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .token-type-badge {
+            background: rgba(127, 90, 240, 0.15);
+            color: #b392f0;
+            padding: 0.25rem 0.6rem;
+            border-radius: 100px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .btn-icon-danger {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 0.5rem;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+
+        .btn-icon-danger:hover {
+            color: var(--danger);
+            background: rgba(255, 94, 94, 0.1);
+        }
+
+        /* Logs Table */
+        .table-container {
+            overflow-x: auto;
+            margin-top: 1rem;
+            max-height: 450px;
+            overflow-y: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th {
+            padding: 0.75rem 1rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        td {
+            padding: 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+            font-size: 0.95rem;
+        }
+
+        tr:hover td {
+            background: rgba(255, 255, 255, 0.01);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--bg-color);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--accent-primary);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #6236ff;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fa-solid fa-wind"></i> Canary Token Intercept</h1>
+            <button class="btn-primary" onclick="loadDashboardData()"><i class="fa-solid fa-rotate"></i> Refresh</button>
+        </header>
+
+        <!-- Stats row -->
+        <div class="stats-grid">
+            <div class="glass-card stat-card">
+                <div class="stat-info">
+                    <h3>Active Tokens</h3>
+                    <p id="stat-tokens-count">0</p>
+                </div>
+                <div class="stat-icon"><i class="fa-solid fa-key"></i></div>
+            </div>
+            <div class="glass-card stat-card">
+                <div class="stat-info">
+                    <h3>Breaches Intercepted</h3>
+                    <p id="stat-hits-count" style="color: var(--danger);">0</p>
+                </div>
+                <div class="stat-icon" style="background: rgba(255, 94, 94, 0.1); color: var(--danger);"><i class="fa-solid fa-triangle-exclamation"></i></div>
+            </div>
+            <div class="glass-card stat-card">
+                <div class="stat-info">
+                    <h3>Primary Target Type</h3>
+                    <p id="stat-top-type" style="font-size: 1.8rem; line-height: 2.4rem;">N/A</p>
+                </div>
+                <div class="stat-icon" style="background: rgba(44, 182, 125, 0.1); color: var(--accent-secondary);"><i class="fa-solid fa-shield-halved"></i></div>
+            </div>
+        </div>
+
+        <!-- Main split content -->
+        <div class="main-grid">
+            <!-- Left side: Generation -->
+            <div style="display: flex; flex-direction: column; gap: 2rem;">
+                <div class="glass-card">
+                    <h2 style="font-family: 'Space Grotesk', sans-serif; margin-bottom: 1.25rem;"><i class="fa-solid fa-plus-circle"></i> Generate Token</h2>
+                    <form id="token-form" class="builder-form" onsubmit="handleTokenSubmit(event)">
+                        <div class="form-group">
+                            <label for="token-name">Friendly Name / Label</label>
+                            <input type="text" id="token-name" placeholder="e.g., Finance Share Folder" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="token-type">Token Security Type</label>
+                            <select id="token-type" onchange="handleTypeChange()">
+                                <option value="http">HTTP URL (Web Link / Redirect)</option>
+                                <option value="aws">Mock AWS Access Key ID (API check)</option>
+                                <option value="docx">Microsoft Word Docx Tracking Link</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="token-webhook">Alert Webhook URL (Optional)</label>
+                            <input type="url" id="token-webhook" placeholder="e.g., Slack / Discord webhook url">
+                        </div>
+                        <button type="submit" class="btn-primary"><i class="fa-solid fa-hammer"></i> Build Canary Asset</button>
+                    </form>
+
+                    <!-- Hidden Result Display -->
+                    <div id="result-box" class="token-result">
+                        <h4 id="result-title">Canary Asset Created</h4>
+                        <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.5rem;" id="result-instructions">Copy the payload below to secure your environment:</p>
+                        <div class="copy-box">
+                            <span id="result-payload">Payload content here</span>
+                            <i class="fa-solid fa-copy" onclick="copyResultText()"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Active list -->
+                <div class="glass-card">
+                    <h2 style="font-family: 'Space Grotesk', sans-serif;"><i class="fa-solid fa-list-check"></i> My Active Canaries</h2>
+                    <div id="active-tokens-list" class="tokens-list">
+                        <!-- Tokens populate here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right side: Logging Dashboard -->
+            <div style="display: flex; flex-direction: column; gap: 2rem;">
+                <!-- Chart panel -->
+                <div class="glass-card" style="display: flex; flex-direction: column; gap: 1rem;">
+                    <h2 style="font-family: 'Space Grotesk', sans-serif;"><i class="fa-solid fa-chart-simple"></i> Threat Statistics</h2>
+                    <div style="height: 200px; position: relative;">
+                        <canvas id="threatChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Logs Table -->
+                <div class="glass-card">
+                    <h2 style="font-family: 'Space Grotesk', sans-serif;"><i class="fa-solid fa-terminal"></i> Live Intercept Logs</h2>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Timestamp</th>
+                                    <th>Token Label</th>
+                                    <th>Type</th>
+                                    <th>Intruder IP</th>
+                                    <th>Location</th>
+                                    <th>ISP</th>
+                                </tr>
+                            </thead>
+                            <tbody id="logs-tbody">
+                                <!-- Logs populate here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let threatChart = null;
+
+        document.addEventListener("DOMContentLoaded", () => {
+            loadDashboardData();
+        });
+
+        function handleTypeChange() {
+            document.getElementById("result-box").style.display = "none";
+        }
+
+        async function loadDashboardData() {
+            try {
+                // Fetch Stats
+                const statsRes = await fetch("/api/stats");
+                const stats = await statsRes.json();
+                
+                document.getElementById("stat-tokens-count").innerText = stats.total_tokens;
+                document.getElementById("stat-hits-count").innerText = stats.total_hits;
+
+                // Find Top Target Type
+                let topType = "N/A";
+                let max = -1;
+                for (const [type, count] of Object.entries(stats.hits_by_type)) {
+                    if (count > max) {
+                        max = count;
+                        topType = type.toUpperCase();
+                    }
+                }
+                document.getElementById("stat-top-type").innerText = topType;
+
+                // Update Chart
+                updateChart(stats.hits_by_type);
+
+                // Fetch Active Tokens
+                const tokensRes = await fetch("/api/tokens");
+                const tokens = await tokensRes.json();
+                renderActiveTokens(tokens);
+
+                // Fetch Logs
+                const logsRes = await fetch("/api/logs");
+                const logs = await logsRes.json();
+                renderLogs(logs);
+
+            } catch (err) {
+                console.error("Failed to load dashboard metrics:", err);
+            }
+        }
+
+        function renderActiveTokens(tokens) {
+            const container = document.getElementById("active-tokens-list");
+            container.innerHTML = "";
+            if (tokens.length === 0) {
+                container.innerHTML = `<p style="color: var(--text-muted); font-size: 0.95rem; text-align: center; margin-top: 1rem;">No active tokens. Build one above.</p>`;
+                return;
+            }
+            tokens.forEach(t => {
+                let payload = JSON.parse(t.payload_data || "{}");
+                let displayVal = payload.tracking_url || payload.aws_access_key_id || payload.tracking_pixel || t.id;
+                
+                const item = document.createElement("div");
+                item.className = "token-item";
+                item.innerHTML = `
+                    <div class="token-meta">
+                        <h4>${escapeHTML(t.name)}</h4>
+                        <span>
+                            <span class="token-type-badge">${escapeHTML(t.type)}</span>
+                            ID: ${t.id}
+                        </span>
+                        <div style="font-family: monospace; font-size: 0.75rem; color: var(--accent-secondary); margin-top: 0.25rem; word-break: break-all;">
+                            ${escapeHTML(displayVal)}
+                        </div>
+                    </div>
+                    <div class="token-actions">
+                        <button class="btn-icon-danger" onclick="deleteToken('${t.id}')"><i class="fa-solid fa-trash-can"></i></button>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        function renderLogs(logs) {
+            const tbody = document.getElementById("logs-tbody");
+            tbody.innerHTML = "";
+            if (logs.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-muted);">No triggers recorded yet. Copy a payload and trigger it!</td></tr>`;
+                return;
+            }
+            logs.forEach(l => {
+                const tr = document.createElement("tr");
+                // format timestamp
+                const date = new Date(l.timestamp);
+                const timeStr = date.toLocaleTimeString() + " " + date.toLocaleDateString();
+                
+                tr.innerHTML = `
+                    <td style="color: var(--text-muted); font-size: 0.85rem;">${timeStr}</td>
+                    <td style="font-weight: 600;">${escapeHTML(l.token_name)}</td>
+                    <td><span class="token-type-badge">${escapeHTML(l.token_type)}</span></td>
+                    <td style="font-family: monospace; color: var(--accent-secondary);">${escapeHTML(l.ip)}</td>
+                    <td>${escapeHTML(l.city)}, ${escapeHTML(l.country)}</td>
+                    <td style="font-size: 0.85rem; color: var(--text-muted);">${escapeHTML(l.isp)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        async function handleTokenSubmit(e) {
+            e.preventDefault();
+            const name = document.getElementById("token-name").value;
+            const type = document.getElementById("token-type").value;
+            const webhook_url = document.getElementById("token-webhook").value;
+
+            try {
+                const res = await fetch("/api/tokens", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ name, type, webhook_url })
+                });
+                const data = await res.json();
+                if (res.status === 201) {
+                    showResultBox(type, data.payload);
+                    document.getElementById("token-form").reset();
+                    loadDashboardData();
+                } else {
+                    alert("Error: " + data.error);
+                }
+            } catch (err) {
+                alert("Failed to build token: " + err);
+            }
+        }
+
+        function showResultBox(type, payload) {
+            const box = document.getElementById("result-box");
+            const title = document.getElementById("result-title");
+            const inst = document.getElementById("result-instructions");
+            const content = document.getElementById("result-payload");
+
+            box.style.display = "block";
+            
+            if (type === "aws") {
+                title.innerText = "AWS Canary Key Generated";
+                inst.innerText = "Add these credentials to a fake credentials file (e.g. ~/.aws/credentials) on a decoy computer:";
+                content.innerText = `[default]\naws_access_key_id = ${payload.aws_access_key_id}\naws_secret_access_key = ${payload.aws_secret_access_key}\n# Mock STS Url: ${payload.mock_sts_endpoint}`;
+            } else if (type === "http") {
+                title.innerText = "HTTP Web Canary Created";
+                inst.innerText = "Drop this URL link anywhere (e.g., documentation, shared folders, comments):";
+                content.innerText = payload.tracking_url;
+            } else if (type === "docx") {
+                title.innerText = "Word Document Trigger Created";
+                inst.innerText = "Use this URL pixel tracking link inside your word document setting properties:";
+                content.innerText = payload.tracking_pixel;
+            }
+        }
+
+        function copyResultText() {
+            const content = document.getElementById("result-payload").innerText;
+            navigator.clipboard.writeText(content).then(() => {
+                const copyIcon = document.querySelector(".copy-box i");
+                copyIcon.className = "fa-solid fa-check";
+                copyIcon.style.color = "var(--accent-secondary)";
+                setTimeout(() => {
+                    copyIcon.className = "fa-solid fa-copy";
+                    copyIcon.style.color = "var(--accent-secondary)";
+                }, 1500);
+            });
+        }
+
+        async function deleteToken(id) {
+            if (!confirm("Are you sure you want to delete this token? All trigger logs linked will be preserved.")) return;
+            try {
+                const res = await fetch(`/api/tokens/${id}`, { method: "DELETE" });
+                if (res.status === 200) {
+                    loadDashboardData();
+                    document.getElementById("result-box").style.display = "none";
+                }
+            } catch (err) {
+                alert("Failed to delete token: " + err);
+            }
+        }
+
+        function updateChart(byTypeData) {
+            const ctx = document.getElementById('threatChart').getContext('2d');
+            const labels = Object.keys(byTypeData).map(l => l.toUpperCase());
+            const data = Object.values(byTypeData);
+
+            if (threatChart) {
+                threatChart.destroy();
+            }
+
+            threatChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels.length ? labels : ['HTTP', 'AWS', 'DOCX'],
+                    datasets: [{
+                        label: 'Interception Hits',
+                        data: data.length ? data : [0, 0, 0],
+                        backgroundColor: [
+                            'rgba(127, 90, 240, 0.4)',
+                            'rgba(44, 182, 125, 0.4)',
+                            'rgba(255, 94, 94, 0.4)'
+                        ],
+                        borderColor: [
+                            '#7f5af0',
+                            '#2cb67d',
+                            '#ff5e5e'
+                        ],
+                        borderWidth: 1.5,
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                            ticks: { color: '#94a1b2', precision: 0 }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#94a1b2' }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+
+        function escapeHTML(str) {
+            if (!str) return "";
+            return str.replace(/[&<>'"]/g, 
+                tag => ({
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    "'": '&#39;',
+                    '"': '&quot;'
+                }[tag] || tag)
+            );
+        }
+    </script>
+</body>
+</html>
